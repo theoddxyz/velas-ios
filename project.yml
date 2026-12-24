@@ -1,0 +1,24 @@
+name: Velas
+options:
+  bundleIdPrefix: com.oddenterprises
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  Velas:
+    type: application
+    platform: iOS
+    sources: [Velas]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.oddenterprises.velas
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Velas
+        INFOPLIST_KEY_UIRequiresFullScreen: YES
+        INFOPLIST_KEY_UIStatusBarHidden: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: NO

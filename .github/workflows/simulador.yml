@@ -1,0 +1,32 @@
+name: Simulador y fotos
+on: workflow_dispatch
+jobs:
+  fotos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proyecto
+        run: brew install xcodegen && xcodegen generate
+      - name: Compilar
+        run: |
+          xcodebuild -project Velas.xcodeproj -scheme Velas -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Fotos
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone 16 Pro')][0])")
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b
+          APP=$(find dd -name Velas.app -path '*iphonesimulator*' | head -1)
+          xcrun simctl install $UDID "$APP"
+          mkdir -p fotos
+          for K in 0.3 1 3; do
+            xcrun simctl terminate $UDID com.oddenterprises.velas || true
+            xcrun simctl launch $UDID com.oddenterprises.velas -semilla 7 -luz $K
+            sleep 12
+            xcrun simctl io $UDID screenshot fotos/vert-luz$K.png
+          done
+          xcrun simctl spawn $UDID log show --last 3m --predicate 'process == "Velas"' --style compact | tail -60 > fotos/log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos, path: fotos }
