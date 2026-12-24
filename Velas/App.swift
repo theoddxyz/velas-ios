@@ -18,7 +18,10 @@ struct VelasApp: App {
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.65), value: mesa.fichas)
                     .allowsHitTesting(false)
+                if mesa.tabla { TablaVista(mesa: mesa).ignoresSafeArea() }
+                if mesa.ayuda { AyudaVista(mesa: mesa) }
             }
+            .animation(.easeOut(duration: 0.35), value: mesa.ayuda)
             .background(Color.black)
             .statusBarHidden(true)
             .persistentSystemOverlays(.hidden)

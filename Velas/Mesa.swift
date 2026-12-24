@@ -53,6 +53,11 @@ final class Mesa: NSObject, ObservableObject {
     // ---------- estado del juego (web: let fichas, fin, valor, fase, lado, apuesta, ses) ----------
     @Published var fichas: Int = UserDefaults.standard.object(forKey: "velaFichas") as? Int ?? 1000
     @Published var cartel: String?
+    @Published var tabla = false, ayuda = false
+    @Published var rectGrafico = CGRect.zero
+    @Published var pico: Int = UserDefaults.standard.object(forKey: "velaPico") as? Int ?? 1000
+    var fichasIni: Int?
+    let carta = Entity(), frente = ModelEntity(), dorso = ModelEntity()
     static let DEN = [5, 25, 100, 500]
     static let PRECIO = [1: 50, 3: 130, 5: 200]
     static let TURNOS = 7, SESION: TimeInterval = 180
@@ -86,6 +91,8 @@ final class Mesa: NSObject, ObservableObject {
         ponerTapa()
         ponerReloj()
         ponerPilasYZonas()
+        ponerCarta()
+        ponerVaso()
         dibujarBanca()
         Sonido.shared.arrancar()
         Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -93,6 +100,7 @@ final class Mesa: NSObject, ObservableObject {
         }
         Task { try? await Task.sleep(for: .milliseconds(500)); await nueva() }
         if Arg.tiene("-prueba") { Task { await pruebaSola() } }
+        if Arg.tiene("-ayuda") { Task { try? await Task.sleep(for: .seconds(3)); ayuda = true } }
     }
 
     // ---------- cámara: la de Blender (36 arriba), encuadra con el lente; entra el marco entero ----------
@@ -266,7 +274,7 @@ final class Mesa: NSObject, ObservableObject {
         pintarReloj(0)
     }
 
-    var ultF = -1, ultS = 0
+    var ultF = -1, ultS = 0, esperaTabla = false
     let S = Sonido.shared
     var lh: (Double, Double) { (Double(lohi.0), Double(lohi.1)) }
     /// web: cara.userData.pinta — doce marcas y un aro ámbar que se va vaciando.
@@ -388,6 +396,7 @@ final class Mesa: NSObject, ObservableObject {
     /// web: dibujarBanca — pilas de cada valor (una columna hasta 16), la elegida levantada.
     func dibujarBanca() {
         UserDefaults.standard.set(fichas, forKey: "velaFichas")
+        if fichas > pico { pico = fichas; UserDefaults.standard.set(pico, forKey: "velaPico") }
         let c = stockDe()
         for v in Mesa.DEN {
             guard let g = pilas[v] else { continue }
@@ -413,10 +422,13 @@ final class Mesa: NSObject, ObservableObject {
         let p = r.location(in: v)
         let nombres = v.hitTest(p, query: .all, mask: .all).map { $0.entity.name }
         let n = nombres.first { $0.hasPrefix("op-") } ?? nombres.first ?? ""
+        if tabla || ayuda { return }
         if n.hasPrefix("op-"), let m = Int(n.dropFirst(3)) { comprar(m); return }
         if tiempoAbierto && n != "reloj" { cerrarTiempo(); return }
         switch n {
         case "reloj": tocaReloj()
+        case "vaso": S.hielo(UserDefaults.standard.integer(forKey: "velaHielo")); hapL.impactOccurred(); ayuda = true
+        case "carta": if fase == .apuesta { S.suave() }
         case "tapa": if fase == .apuesta && apuesta > 0 { Task { await girar() } } else { sacudir(tapa) }
         case let s where s.hasPrefix("pila-"): if let v = Int(s.dropFirst(5)) { elegir(v) }
         case let s where s.hasPrefix("zona-"): tocaCasillero(s.last!)
@@ -435,9 +447,14 @@ final class Mesa: NSObject, ObservableObject {
         let sg = Int(ceil(r))
         if r > 0 && sg != ultS { ultS = sg; if sg <= 10 { S.ultimo(r) } else { S.reloj() } }
         if r <= 0 && fase == .apuesta && apuesta == 0 { fase = .sinTiempo }
-        if apuesta == 0, fase != .revela, fase != .dibuja, fichas < Mesa.DEN[0], cartel == nil {
-            cartel = "Sin fichas"
-            Task { try? await Task.sleep(for: .seconds(2)); fichas = 1000; cartel = nil; dibujarBanca() }
+        if apuesta == 0, !tabla, !esperaTabla, fase == .sinTiempo || fase == .apuesta || fase == .inicio,
+           fichas < Mesa.DEN[0] || (fichas < 2 * Mesa.DEN[0] && r <= 0) {
+            esperaTabla = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(1300))
+                esperaTabla = false
+                if apuesta == 0 && (fichas < Mesa.DEN[0] || (fichas < 2 * Mesa.DEN[0] && resto() <= 0)) { sinFichas() }
+            }
         }
     }
 
@@ -588,6 +605,7 @@ final class Mesa: NSObject, ObservableObject {
         let p = Mesa.PRECIO[m]!
         guard fichas >= p, fichas - p >= Mesa.DEN[0] else { sacudir(reloj); return }
         fichas -= p
+        fichasIni = fichas
         ses = []
         luz = m
         fin = (pausa ?? Date()).addingTimeInterval(Mesa.SESION)
@@ -653,6 +671,9 @@ final class Mesa: NSObject, ObservableObject {
         try? await Task.sleep(for: .milliseconds(130))
         ses.append(gana)
         if ses.count >= Mesa.TURNOS { fin = Date() }
+        let ch = (u[4] / u[1] - 1) * 100
+        pintarCarta(empresa, String(format: "%@%.2f%%", ch >= 0 ? "+" : "", ch).replacingOccurrences(of: ".", with: ","), esV)
+        girarCarta(arriba: true)
         let pila = pilaZona[lado]!
         if gana {
             hapN.notificationOccurred(.success)
@@ -696,7 +717,126 @@ final class Mesa: NSObject, ObservableObject {
         try? await Task.sleep(for: .milliseconds(500))
         dibujarBanca()
         try? await Task.sleep(for: .milliseconds(1100))
-        if resto() > 0 && ses.count < Mesa.TURNOS { await nueva() } else { fase = .sinTiempo }
+        girarCarta(arriba: false)
+        try? await Task.sleep(for: .milliseconds(400))
+        if resto() > 0 && ses.count < Mesa.TURNOS { await nueva() } else { fase = .sinTiempo; netoRonda() }
+    }
+
+
+    // ---------- carteles (paso 4) ----------
+    static let card: SIMD2<Float> = [8.479, -2.51], vaso: SIMD2<Float> = [9.3, 3.75]
+
+    func ponerVaso() {
+        let h = Entity(); h.name = "vaso"
+        h.components.set(CollisionComponent(shapes: [.generateBox(size: [1.4, 0.6, 1.4])]))
+        h.position = [Mesa.vaso.x, 0.3, Mesa.vaso.y]
+        raiz.addChild(h)
+    }
+
+    /// carta boca abajo hasta que se resuelve (web: carta, frente, dorso)
+    func ponerCarta() {
+        let cw: Float = 3.0, chh: Float = 1.9
+        let cuerpo = ModelEntity(mesh: .generateBox(width: cw, height: 0.03, depth: chh, cornerRadius: 0.012), materials: [Mesa.pbr(0xf6f2ea, rough: 0.78, cc: 0.06)])
+        cuerpo.name = "carta"
+        cuerpo.generateCollisionShapes(recursive: false)
+        carta.addChild(cuerpo)
+        frente.model = ModelComponent(mesh: .generatePlane(width: cw - 0.1, depth: chh - 0.1, cornerRadius: 0.17), materials: [UnlitMaterial(color: Mesa.color(0xf6f2ea))])
+        frente.position.y = 0.016
+        carta.addChild(frente)
+        dorso.model = ModelComponent(mesh: .generatePlane(width: cw - 0.1, depth: chh - 0.1, cornerRadius: 0.17), materials: [UnlitMaterial()])
+        dorso.position.y = -0.016
+        dorso.orientation = simd_quatf(angle: .pi, axis: [1, 0, 0])
+        carta.addChild(dorso)
+        pintarDorso()
+        carta.position = [Mesa.card.x, 0.03, Mesa.card.y]
+        carta.orientation = simd_quatf(angle: .pi, axis: [0, 0, 1])
+        raiz.addChild(carta)
+    }
+
+    func texto(_ w: CGFloat, _ h: CGFloat, _ dibujo: (CGContext, CGFloat, CGFloat) -> Void) -> TextureResource? {
+        let px: CGFloat = 200
+        let img = UIGraphicsImageRenderer(size: CGSize(width: w * px, height: h * px)).image { c in dibujo(c.cgContext, w * px, h * px) }
+        return Mesa.textura(img)
+    }
+    static func txt(_ x: CGContext, _ s: String, _ alto: CGFloat, _ cx: CGFloat, _ cy: CGFloat, _ col: UIColor) {
+        let a = NSAttributedString(string: s, attributes: [.font: UIFont.systemFont(ofSize: alto, weight: .heavy), .foregroundColor: col])
+        let b = a.size(); a.draw(at: CGPoint(x: cx - b.width / 2, y: cy - b.height / 2))
+    }
+
+    func pintarDorso() {
+        guard let t = texto(2.9, 1.8, { x, w, h in
+            let u = w / 2.9
+            Mesa.color(0x1a1a18).setFill(); UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: w, height: h), cornerRadius: 0.17 * u).fill()
+            x.setStrokeColor(UIColor(red: 246 / 255, green: 242 / 255, blue: 234 / 255, alpha: 0.55).cgColor); x.setLineWidth(0.014 * u)
+            x.addPath(UIBezierPath(roundedRect: CGRect(x: 0.13 * u, y: 0.13 * u, width: w - 0.26 * u, height: h - 0.26 * u), cornerRadius: 0.1 * u).cgPath); x.strokePath()
+            x.setStrokeColor(UIColor(red: 246 / 255, green: 242 / 255, blue: 234 / 255, alpha: 0.3).cgColor)
+            x.strokeEllipse(in: CGRect(x: w / 2 - 0.9 * u, y: h / 2 - 0.52 * u, width: 1.8 * u, height: 1.04 * u))
+            Mesa.txt(x, "ODD", 0.42 * u, w / 2, h / 2, Mesa.color(0xf6f2ea))
+        }) else { return }
+        var m = UnlitMaterial(); m.color = .init(tint: .white, texture: .init(t))
+        dorso.model?.materials = [m]
+    }
+
+    func pintarCarta(_ t: String, _ r: String, _ verde: Bool) {
+        guard let tx = texto(2.9, 1.8, { x, w, h in
+            let u = w / 2.9
+            Mesa.color(0xf6f2ea).setFill(); x.fill(CGRect(x: 0, y: 0, width: w, height: h))
+            Mesa.txt(x, t, 0.6 * u, w / 2, h * 0.42, Mesa.color(0x141414))
+            Mesa.txt(x, r, 0.24 * u, w / 2, h * 0.74, Mesa.color(verde ? 0x3d9a68 : 0xc9463f))
+        }) else { return }
+        var m = UnlitMaterial(); m.color = .init(tint: .white, texture: .init(tx))
+        frente.model?.materials = [m]
+    }
+
+    func girarCarta(arriba: Bool) {
+        S.suave()
+        var t = carta.transform
+        t.rotation = simd_quatf(angle: arriba ? 0 : .pi, axis: [0, 0, 1])
+        t.translation.y = 0.6
+        carta.move(to: t, relativeTo: raiz, duration: 0.26, timingFunction: .easeIn)
+        Task {
+            try? await Task.sleep(for: .milliseconds(260))
+            t.translation.y = 0.03
+            carta.move(to: t, relativeTo: raiz, duration: 0.26, timingFunction: .easeOut)
+        }
+    }
+
+    /// web: netoRonda
+    func netoRonda() {
+        guard let ini = fichasIni else { return }
+        let n = fichas - ini
+        cartel = (n >= 0 ? "+" : "−") + abs(n).formatted(.number.locale(Locale(identifier: "es_AR"))) + " en la ronda"
+        Task { try? await Task.sleep(for: .milliseconds(4200)); cartel = nil }
+    }
+
+    /// la tabla se pinta sobre el paño del gráfico: su rectángulo en pantalla
+    func medirGrafico() {
+        guard let v = vista else { return }
+        let c = L.chart
+        let esq: [(Float, Float)] = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        let ps = esq.compactMap { e in v.project(SIMD3<Float>(c.x + e.0 * c.w / 2, 0.01, c.z + e.1 * c.h / 2)) }
+        guard ps.count == 4 else { return }
+        let xs = ps.map(\.x), ys = ps.map(\.y)
+        rectGrafico = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+    }
+
+    func sinFichas() {
+        guard !tabla else { return }
+        grupo.isEnabled = false
+        tapa.isEnabled = false
+        medirGrafico()
+        tabla = true
+    }
+
+    func recargar() {
+        tabla = false
+        fichas = 1000
+        pico = 1000
+        UserDefaults.standard.set(1000, forKey: "velaPico")
+        dibujarBanca()
+        S.recarga()
+        grupo.isEnabled = true
+        Task { await nueva() }
     }
 
     // ---------- prueba sola para las fotos del simulador (-prueba) ----------
@@ -708,5 +848,7 @@ final class Mesa: NSObject, ObservableObject {
         ponerFicha("g", 100)
         try? await Task.sleep(for: .seconds(4))   // foto: fichas apostadas
         await girar()
+        try? await Task.sleep(for: .seconds(1))
+        sinFichas()                                 // foto: la tabla
     }
 }

@@ -27,6 +27,10 @@ jobs:
           sleep 5;  xcrun simctl io $UDID screenshot fotos/2-apuesta.png
           sleep 3;  xcrun simctl io $UDID screenshot fotos/3-destapa.png
           sleep 4;  xcrun simctl io $UDID screenshot fotos/4-pago.png
+          sleep 6;  xcrun simctl io $UDID screenshot fotos/5-tabla.png
+          xcrun simctl terminate $UDID com.oddenterprises.velas || true
+          xcrun simctl launch $UDID com.oddenterprises.velas -semilla 3 -ayuda
+          sleep 6;  xcrun simctl io $UDID screenshot fotos/6-ayuda.png
           xcrun simctl spawn $UDID log show --last 3m --predicate 'process == "Velas"' --style compact | tail -60 > fotos/log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()

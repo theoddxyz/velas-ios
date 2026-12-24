@@ -24,7 +24,7 @@ final class Sonido {
         "handle": (1...6).map { "chips-handle-\($0)" }, "stack": (1...6).map { "chips-stack-\($0)" },
         "collide": (1...4).map { "chips-collide-\($0)" }, "slide": (1...8).map { "card-slide-\($0)" },
         "place": (1...4).map { "card-place-\($0)" }, "brasa": ["brasa-1", "brasa-2", "brasa-3"],
-        "hielo": ["hielo-4"],
+        "hielo1": ["hielo-1"], "hielo2": ["hielo-2"], "hielo3": ["hielo-3"], "hielo4": ["hielo-4"], "hielo5": ["hielo-5"],
     ]
 
     func arrancar() {
@@ -272,6 +272,9 @@ final class Sonido {
             golpe(m, 0, Sonido.MADERA, 0.9, 4)
         }
     }
+    func recarga() { tocar(1.2) { m in for i in 0..<6 { golpe(m, Double(i) * 0.07, Sonido.FICHA, 0.45 * 3.2, 1.4) }; tono(m, 0.45, 1046, 0.6, 0.04 * 3.2) } }
+    /// el hielo del vaso: la toma que eligió en la ayuda (0 = ninguna)
+    func hielo(_ k: Int) { guard k > 0 else { return }; tocar(4) { m in _ = toma("hielo\(k)", m, 0, 1, 1) } }
     func pierde() { tocar(1.5) { m in _ = toma("collide", m, 0, 0.55, 0.85) } }
     func suave() { tocar(1) { m in _ = toma("slide", m, 0, 0.35) } }
 }
