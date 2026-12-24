@@ -12,8 +12,9 @@ jobs:
         run: brew install xcodegen && xcodegen generate
       - name: Compilar
         run: |
+          r=0
           xcodebuild -project Velas.xcodeproj -scheme Velas -sdk iphonesimulator -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > build.log 2>&1; r=$?; mkdir -p fotos; grep -E 'error:|warning: unre|BUILD' build.log | head -60 > fotos/errores.txt; cat fotos/errores.txt; exit $r
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || r=$?; mkdir -p fotos; grep -E 'error:|warning: unre|BUILD' build.log | head -60 > fotos/errores.txt; cat fotos/errores.txt; exit $r
       - name: Fotos
         run: |
           set -x

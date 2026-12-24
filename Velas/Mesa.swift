@@ -794,10 +794,12 @@ final class Mesa: NSObject, ObservableObject {
         t.rotation = simd_quatf(angle: arriba ? 0 : .pi, axis: [0, 0, 1])
         t.translation.y = 0.6
         carta.move(to: t, relativeTo: raiz, duration: 0.26, timingFunction: .easeIn)
+        var t2 = t
+        t2.translation.y = 0.03
+        let fin = t2
         Task {
             try? await Task.sleep(for: .milliseconds(260))
-            t.translation.y = 0.03
-            carta.move(to: t, relativeTo: raiz, duration: 0.26, timingFunction: .easeOut)
+            carta.move(to: fin, relativeTo: raiz, duration: 0.26, timingFunction: .easeOut)
         }
     }
 
