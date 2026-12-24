@@ -87,6 +87,7 @@ final class Mesa: NSObject, ObservableObject {
         ponerReloj()
         ponerPilasYZonas()
         dibujarBanca()
+        Sonido.shared.arrancar()
         Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.cadaCuarto() }
         }
@@ -265,7 +266,9 @@ final class Mesa: NSObject, ObservableObject {
         pintarReloj(0)
     }
 
-    var ultF = -1
+    var ultF = -1, ultS = 0
+    let S = Sonido.shared
+    var lh: (Double, Double) { (Double(lohi.0), Double(lohi.1)) }
     /// web: cara.userData.pinta — doce marcas y un aro ámbar que se va vaciando.
     func pintarReloj(_ f: Double) {
         let q = Int(f * 360)
@@ -331,7 +334,7 @@ final class Mesa: NSObject, ObservableObject {
         canto.roughness = 0.45; canto.clearcoat = 0.3
         if v == 25 { cara.metallic = 0.7; canto.metallic = 0.7; cara.roughness = 0.32; canto.roughness = 0.32 }
         if v == 100 { cara.roughness = 0.6; canto.roughness = 0.6; cara.clearcoat = 0.7; canto.clearcoat = 0.7 }
-        if v == 500 { cara.roughness = 0.3; canto.roughness = 0.3; cara.clearcoat = 1; canto.clearcoat = 1 }
+        if v == 500 { cara.roughness = 0.3; canto.roughness = 0.3; cara.clearcoat = 1.0; canto.clearcoat = 1.0 }
         matF[v] = (canto, cara)
         return (canto, cara)
     }
@@ -393,7 +396,9 @@ final class Mesa: NSObject, ObservableObject {
             for i in 0..<n {
                 let d = i < izq, k = d ? i : i - izq
                 let o = fichaObj(v)
-                o.position = [(n > 16 ? (d ? -0.31 : 0.31) : 0) + .random(in: -0.0125...0.0125), 0.04 + Float(k) * 0.078 + (i == n - 1 && v == valor ? 0.32 : 0), .random(in: -0.01...0.01)]
+                let dx: Float = n > 16 ? (d ? -0.31 : 0.31) : 0
+                let dy: Float = i == n - 1 && v == valor ? 0.32 : 0
+                o.position = SIMD3<Float>(dx + Float.random(in: -0.0125...0.0125), 0.04 + Float(k) * 0.078 + dy, Float.random(in: -0.01...0.01))
                 g.addChild(o)
             }
             var t = g.transform
@@ -427,6 +432,8 @@ final class Mesa: NSObject, ObservableObject {
     func cadaCuarto() {
         let r = resto()
         pintarReloj(r > 0 ? r / Mesa.SESION : 0)
+        let sg = Int(ceil(r))
+        if r > 0 && sg != ultS { ultS = sg; if sg <= 10 { S.ultimo(r) } else { S.reloj() } }
         if r <= 0 && fase == .apuesta && apuesta == 0 { fase = .sinTiempo }
         if apuesta == 0, fase != .revela, fase != .dibuja, fichas < Mesa.DEN[0], cartel == nil {
             cartel = "Sin fichas"
@@ -435,6 +442,7 @@ final class Mesa: NSObject, ObservableObject {
     }
 
     func sacudir(_ o: Entity) {
+        S.sacudir()
         hapL.impactOccurred(intensity: 0.5)
         let x0 = o.position.x
         Task {
@@ -446,7 +454,7 @@ final class Mesa: NSObject, ObservableObject {
         }
     }
 
-    func elegir(_ v: Int) { guard v != valor else { return }; valor = v; hapL.impactOccurred(intensity: 0.4); dibujarBanca() }
+    func elegir(_ v: Int) { guard v != valor else { return }; valor = v; S.elige(); hapL.impactOccurred(intensity: 0.4); dibujarBanca() }
 
     func posPila(_ k: Character, _ n: Int) -> SIMD3<Float> {
         let z = L.zona[k]!
@@ -489,6 +497,7 @@ final class Mesa: NSObject, ObservableObject {
         pilaZona[k]!.append(o)
         vuela(o, a: b, dur: 0.34)
         dibujarBanca()
+        S.ficha()
         hapM.impactOccurred()
     }
 
@@ -511,6 +520,7 @@ final class Mesa: NSObject, ObservableObject {
     }
 
     func apretarBoton() {
+        S.boton()
         hapL.impactOccurred()
         Task {
             var t = reloj.transform; t.scale = [0.96, 1, 0.96]
@@ -523,7 +533,7 @@ final class Mesa: NSObject, ObservableObject {
 
     func discoTiempo(_ m: Int) -> Entity {
         let g = Entity()
-        var negro = PhysicallyBasedMaterial(); negro.baseColor = .init(tint: Mesa.color(0x040404)); negro.roughness = 0.18; negro.clearcoat = 1
+        var negro = PhysicallyBasedMaterial(); negro.baseColor = .init(tint: Mesa.color(0x040404)); negro.roughness = 0.18; negro.clearcoat = 1.0
         let d = ModelEntity(mesh: .generateCylinder(height: 0.09, radius: 0.42), materials: [negro])
         d.position.y = 0.045
         g.addChild(d)
@@ -551,6 +561,7 @@ final class Mesa: NSObject, ObservableObject {
     func abrirTiempo() {
         guard fase != .revela && fase != .dibuja else { return }
         tiempoAbierto = true
+        S.abre()
         hapL.impactOccurred()
         opT.forEach { $0.removeFromParent() }
         opT = [1, 3, 5].map(discoTiempo)
@@ -565,6 +576,7 @@ final class Mesa: NSObject, ObservableObject {
 
     func cerrarTiempo() {
         tiempoAbierto = false
+        S.cierra()
         let os = opT; opT = []
         for g in os {
             vuela(g, a: [L.reloj.x - 0.6, 0.02, L.reloj.y], dur: 0.2)
@@ -581,6 +593,7 @@ final class Mesa: NSObject, ObservableObject {
         fin = (pausa ?? Date()).addingTimeInterval(Mesa.SESION)
         cerrarTiempo()
         dibujarBanca()
+        S.compra()
         hapN.notificationOccurred(.success)
         if fase == .sinTiempo || fase == .inicio { fase = .apuesta }
     }
@@ -597,7 +610,9 @@ final class Mesa: NSObject, ObservableObject {
         tapa.orientation = simd_quatf(angle: 0, axis: [0, 0, 1])
         vuela(tapa, a: [XV(L.N - 1), 0, L.chart.z], dur: 0.22)
         try? await Task.sleep(for: .milliseconds(220))
+        S.apoyoTapa()
         for i in 0..<(L.N - 1) {
+            S.vela(vel[i], lohi: lh)
             crecer(velas[i])
             try? await Task.sleep(for: .milliseconds(95))
         }
@@ -616,6 +631,7 @@ final class Mesa: NSObject, ObservableObject {
     func girar() async {
         guard fase == .apuesta, apuesta > 0, let lado else { return }
         fase = .revela
+        S.tension()
         hapM.impactOccurred(intensity: 1)
         let u = vel[L.N - 1], esV = u[4] >= u[1], gana = lado == (esV ? "g" : "r")
         let x0 = tapa.position.x
@@ -629,13 +645,18 @@ final class Mesa: NSObject, ObservableObject {
         tapa.move(to: t, relativeTo: raiz, duration: 0.48, timingFunction: .easeInOut)
         try? await Task.sleep(for: .milliseconds(480))
         tapa.isEnabled = false
+        S.revela()
+        S.vela(u, lohi: lh, fuerte: true)
+        S.REV = 0
         crecer(velas[L.N - 1], dur: 0.7)
-        try? await Task.sleep(for: .milliseconds(800))
+        for _ in 0..<8 { S.tramo(); hapL.impactOccurred(intensity: 0.2); try? await Task.sleep(for: .milliseconds(84)) }
+        try? await Task.sleep(for: .milliseconds(130))
         ses.append(gana)
         if ses.count >= Mesa.TURNOS { fin = Date() }
         let pila = pilaZona[lado]!
         if gana {
             hapN.notificationOccurred(.success)
+            S.premio(apuesta)
             var premio: [Int] = [], resta = apuesta
             for d in [500, 100, 25, 5] { while resta >= d && premio.count < 30 { premio.append(d); resta -= d } }
             var llegadas: [Entity] = []
@@ -646,10 +667,12 @@ final class Mesa: NSObject, ObservableObject {
                 vuela(o, a: posPila(lado, pila.count + i), dur: 0.38)
                 llegadas.append(o)
                 hapL.impactOccurred(intensity: 0.3)
+                S.fichaPago(d, premio.count)
                 try? await Task.sleep(for: .milliseconds(Int(max(26, 95 * pow(0.9, Double(i))))))
             }
             try? await Task.sleep(for: .milliseconds(900))
             fichas += apuesta * 2
+            S.suave()
             for (i, o) in (pila + llegadas).enumerated() {
                 let v = Int(o.name.dropFirst()) ?? 5
                 let p = pilas[v]!.position
@@ -659,12 +682,14 @@ final class Mesa: NSObject, ObservableObject {
             }
         } else {
             hapN.notificationOccurred(.error)
+            S.derrota()
             for o in pila {
                 vuela(o, a: [L.chart.x + .random(in: -1.5...1.5), 0.4, L.chart.z - L.chart.h - 4], dur: 0.52)
                 Task { try? await Task.sleep(for: .milliseconds(540)); o.removeFromParent() }
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
+        if gana { S.gana(); S.remate(apuesta) } else { S.pierde() }
         pilaZona = ["r": [], "g": []]
         apuesta = 0
         self.lado = nil

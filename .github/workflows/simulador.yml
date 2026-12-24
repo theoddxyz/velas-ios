@@ -1,5 +1,7 @@
 name: Simulador y fotos
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   fotos:
     runs-on: macos-15
@@ -11,7 +13,7 @@ jobs:
       - name: Compilar
         run: |
           xcodebuild -project Velas.xcodeproj -scheme Velas -sdk iphonesimulator -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | tail -40
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > build.log 2>&1; r=$?; mkdir -p fotos; grep -E 'error:|warning: unre|BUILD' build.log | head -60 > fotos/errores.txt; cat fotos/errores.txt; exit $r
       - name: Fotos
         run: |
           set -x
@@ -29,3 +31,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fotos, path: fotos }
+      - name: Fotos a la rama fotos
+        if: always()
+        run: |
+          mkdir -p fotos && cd fotos && git init -q -b fotos && git add -A && git -c user.name=ci -c user.email=ci@x commit -qm "fotos ${{ github.run_number }}" && \
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git fotos
