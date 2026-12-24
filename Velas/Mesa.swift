@@ -121,7 +121,7 @@ final class Mesa {
         var m = PhysicallyBasedMaterial()
         m.baseColor = .init(tint: UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1))
         m.roughness = 0.6
-        m.metallic = 0
+        m.metallic = 0.0
         m.clearcoat = 0.15
         m.clearcoatRoughness = 0.5
         return m
