@@ -746,7 +746,7 @@ final class Mesa: NSObject, ObservableObject {
         carta.addChild(frente)
         dorso.model = ModelComponent(mesh: .generatePlane(width: cw - 0.1, depth: chh - 0.1, cornerRadius: 0.17), materials: [UnlitMaterial()])
         dorso.position.y = -0.016
-        dorso.orientation = simd_quatf(angle: .pi, axis: [1, 0, 0])
+        dorso.orientation = simd_quatf(angle: .pi, axis: [0, 0, 1])
         carta.addChild(dorso)
         pintarDorso()
         carta.position = [Mesa.card.x, 0.03, Mesa.card.y]
