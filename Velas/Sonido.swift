@@ -27,6 +27,19 @@ final class Sonido {
         "hielo1": ["hielo-1"], "hielo2": ["hielo-2"], "hielo3": ["hielo-3"], "hielo4": ["hielo-4"], "hielo5": ["hielo-5"],
     ]
 
+    /// en el simulador sin salida de audio el grafo queda suelto y play() tira una excepción de ObjC
+    func conectado(_ n: AVAudioNode) -> Bool {
+        let o = motor.outputNode.outputFormat(forBus: 0)
+        guard o.channelCount > 0, o.sampleRate > 0, n.engine != nil else { return false }
+        var x: AVAudioNode = n
+        for _ in 0..<4 {
+            guard let c = motor.outputConnectionPoints(for: x, outputBus: 0).first?.node else { return false }
+            if c === motor.outputNode { return true }
+            x = c
+        }
+        return false
+    }
+
     func arrancar() {
         guard !listo else { return }
         listo = true
@@ -47,7 +60,7 @@ final class Sonido {
         motor.mainMixerNode.outputVolume = CommandLine.arguments.contains("-mudo") ? 0 : 1
         for (k, l) in Sonido.TOMAS { tomas[k] = l.compactMap(leer) }
         do { try motor.start() } catch { print("Velas: sin audio", error); return }
-        guard motor.isRunning else { return }
+        guard motor.isRunning, conectado(voces[0]), conectado(amb) else { motor.stop(); return }
         voces.forEach { $0.play() }
         ambiente()
     }
