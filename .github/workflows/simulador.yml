@@ -27,11 +27,11 @@ jobs:
           xcrun simctl install $UDID "$APP"
           mkdir -p fotos
           xcrun simctl launch --stdout=$PWD/fotos/salida.txt --stderr=$PWD/fotos/salida.txt $UDID com.oddenterprises.velas -semilla 7 -prueba
-          sleep 7;  xcrun simctl io $UDID screenshot fotos/1-velas.png
-          sleep 5;  xcrun simctl io $UDID screenshot fotos/2-apuesta.png
+          sleep 10; xcrun simctl io $UDID screenshot fotos/1-velas.png
+          sleep 7;  xcrun simctl io $UDID screenshot fotos/2-apuesta.png
           sleep 3;  xcrun simctl io $UDID screenshot fotos/3-destapa.png
           sleep 4;  xcrun simctl io $UDID screenshot fotos/4-pago.png
-          sleep 6;  xcrun simctl io $UDID screenshot fotos/5-tabla.png
+          sleep 12; xcrun simctl io $UDID screenshot fotos/5-tabla.png
           xcrun simctl terminate $UDID com.oddenterprises.velas || true
           xcrun simctl launch $UDID com.oddenterprises.velas -semilla 3 -ayuda
           sleep 6;  xcrun simctl io $UDID screenshot fotos/6-ayuda.png

@@ -844,7 +844,7 @@ final class Mesa: NSObject, ObservableObject {
 
     // ---------- prueba sola para las fotos del simulador (-prueba) ----------
     func pruebaSola() async {
-        try? await Task.sleep(for: .seconds(4))
+        try? await Task.sleep(for: .seconds(12))
         comprar(1)
         try? await Task.sleep(for: .seconds(1))
         for _ in 0..<4 { ponerFicha("g", 25); try? await Task.sleep(for: .milliseconds(300)) }
@@ -852,6 +852,7 @@ final class Mesa: NSObject, ObservableObject {
         try? await Task.sleep(for: .seconds(4))   // foto: fichas apostadas
         await girar()
         try? await Task.sleep(for: .seconds(1))
+        try? await Task.sleep(for: .seconds(8))
         sinFichas()                                 // foto: la tabla
     }
 }
