@@ -4,7 +4,7 @@ permissions:
   contents: write
 jobs:
   fotos:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
           APP=$(find dd -name Velas.app -path '*iphonesimulator*' | head -1)
           xcrun simctl install $UDID "$APP"
           mkdir -p fotos
-          xcrun simctl launch $UDID com.oddenterprises.velas -semilla 7 -prueba
+          xcrun simctl launch --stdout=$PWD/fotos/salida.txt --stderr=$PWD/fotos/salida.txt $UDID com.oddenterprises.velas -semilla 7 -prueba
           sleep 7;  xcrun simctl io $UDID screenshot fotos/1-velas.png
           sleep 5;  xcrun simctl io $UDID screenshot fotos/2-apuesta.png
           sleep 3;  xcrun simctl io $UDID screenshot fotos/3-destapa.png
