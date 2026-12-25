@@ -1,10 +1,14 @@
 # A mano: firma con la clave de App Store Connect (secreto APPLE) y sube a TestFlight interno. NO manda a revisión.
 name: TestFlight
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      maquina:
+        default: macos-15-intel
 permissions: { contents: read }
 jobs:
   subir:
-    runs-on: macos-15
+    runs-on: ${{ inputs.maquina || 'macos-15' }}
     timeout-minutes: 40
     env:
       APP_STORE_CONNECT_PRIVATE_KEY: '${{ secrets.APPLE }}'
