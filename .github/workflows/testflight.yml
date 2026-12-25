@@ -1,0 +1,32 @@
+# A mano: firma con la clave de App Store Connect (secreto APPLE) y sube a TestFlight interno. NO manda a revisión.
+name: TestFlight
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  subir:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      APP_STORE_CONNECT_PRIVATE_KEY: '${{ secrets.APPLE }}'
+      APP_STORE_CONNECT_KEY_IDENTIFIER: 3N5HYAMWY2
+      APP_STORE_CONNECT_ISSUER_ID: fb13d8c2-b4d4-45aa-ab5d-05d60e7464c7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firmar y subir
+        run: |
+          set -e
+          sudo xcode-select -s $(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
+          brew install xcodegen
+          pip3 install --quiet --break-system-packages codemagic-cli-tools || pip3 install --quiet codemagic-cli-tools
+          N=$((GITHUB_RUN_NUMBER + 1)); mkdir -p build
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"$N\"/; /CODE_SIGNING_ALLOWED/d" project.yml
+          xcodegen generate
+          openssl genrsa -out build/cert.key 2048 2>/dev/null
+          app-store-connect bundle-ids create com.oddenterprises.velas --name Velas --platform IOS || true
+          app-store-connect fetch-signing-files com.oddenterprises.velas --type IOS_APP_STORE --create --certificate-key @file:build/cert.key
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles --project Velas.xcodeproj
+          xcode-project build-ipa --project Velas.xcodeproj --scheme Velas > build/firmar.txt 2>&1 || { grep -n -B2 -A6 "error" build/firmar.txt | head -80; tail -30 build/firmar.txt; exit 1; }
+          app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
+          echo "subida: compilación $N"
