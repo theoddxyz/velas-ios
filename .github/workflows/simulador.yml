@@ -35,6 +35,7 @@ jobs:
           xcrun simctl terminate $UDID com.oddenterprises.velas || true
           xcrun simctl launch $UDID com.oddenterprises.velas -semilla 3 -ayuda
           sleep 6;  xcrun simctl io $UDID screenshot fotos/6-ayuda.png
+          cp ~/Library/Logs/DiagnosticReports/Velas* fotos/ 2>/dev/null || true
           xcrun simctl spawn $UDID log show --last 3m --predicate 'process == "Velas"' --style compact | tail -60 > fotos/log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()

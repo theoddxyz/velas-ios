@@ -46,7 +46,8 @@ final class Sonido {
         motor.connect(amb, to: motor.mainMixerNode, format: fmt)
         motor.mainMixerNode.outputVolume = CommandLine.arguments.contains("-mudo") ? 0 : 1
         for (k, l) in Sonido.TOMAS { tomas[k] = l.compactMap(leer) }
-        try? motor.start()
+        do { try motor.start() } catch { print("Velas: sin audio", error); return }
+        guard motor.isRunning else { return }
         voces.forEach { $0.play() }
         ambiente()
     }
@@ -100,6 +101,7 @@ final class Sonido {
 
     func tocar(_ seg: Double = 2, _ f: (Mix) -> Void) {
         arrancar()
+        guard motor.isRunning else { return }
         let m = Mix(seg, sr)
         f(m)
         var x = m.s
