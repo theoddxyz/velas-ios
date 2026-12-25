@@ -109,7 +109,7 @@ final class Mesa: NSObject, ObservableObject {
         let s = v.bounds.size
         guard s.width > 0, s != tamanio else { return }
         tamanio = s
-        let a = Float(s.width / s.height), vert = a < 1
+        let a = Float(s.width / s.height), vert = false
         let MW: Float = 23.2 * 1.1, MH: Float = 11 * 1.25
         let (AW, AH) = vert ? (MH, MW) : (MW, MH)
         let hc = L.camAlto
