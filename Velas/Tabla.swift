@@ -108,65 +108,67 @@ struct TablaVista: View {
     }
 }
 
-/// El ticket de ayuda (web: ayuda()), con el estilo oscuro y dorado de los carteles.
+/// La ayuda (web: ayuda()), pintada sobre el paño del gráfico igual que la tabla: Bodoni dorado, sin recuadro.
 struct AyudaVista: View {
     @ObservedObject var mesa: Mesa
     @AppStorage("velaHielo") var hielo = 0
-    let oro = Color(red: 0.847, green: 0.698, blue: 0.353), texto = Color(red: 0.937, green: 0.902, blue: 0.812)
+    @State var ve = false
+    let oro = Color(red: 0.886, green: 0.718, blue: 0.392), oroClaro = Color(red: 0.925, green: 0.769, blue: 0.431)
 
     var body: some View {
+        let r = mesa.rectGrafico, h = r.height
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { mesa.ayuda = false }
-            VStack(spacing: 22) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("VELAS").font(.custom("Georgia-Bold", size: 30)).tracking(12).foregroundStyle(oro).frame(maxWidth: .infinity)
-                        cab("CÓMO SE JUEGA")
-                        raya
+            Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { salir() }
+            ZStack(alignment: .bottomTrailing) {
+                HStack(alignment: .top, spacing: r.width * 0.045) {
+                    VStack(alignment: .leading, spacing: h * 0.02) {
+                        Text("Cómo se juega").font(.custom("BodoniSvtyTwoITCTT-BookIta", size: h * 0.045))
+                        Text("Velas").font(.custom("BodoniSvtyTwoITCTT-Bold", size: h * 0.26)).foregroundStyle(oroClaro).lineLimit(1).minimumScaleFactor(0.5)
                         p("Cada vela es un día de una acción real. La última está tapada: apostá si cerró verde o roja.")
-                        raya
-                        cab("LA VELA")
-                        fila("Cuerpo", "de la apertura al cierre"); fila("Verde", "cerró más alto que abrió"); fila("Roja", "cerró más bajo"); fila("Mechas", "lo más alto y lo más bajo del día")
-                        raya
-                        cab("CÓMO SUENA")
-                        fila("Altura", "más arriba, nota más aguda"); fila("Color", "verde en mayor, roja en menor"); fila("Cuerpo", "más largo, nota más larga"); fila("Mechas", "la nota se desliza arriba o abajo")
-                        raya
-                        cab("LA LUZ")
-                        p("Tocá el reloj: 3 minutos y 7 tiradas. Tres toques seguidos para elegir cuánto vale cada ficha: ×1, ×3 o ×5.")
-                        raya
-                        cab("EL HIELO · ELEGÍ CÓMO SUENA")
-                        HStack(spacing: 8) {
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: h * 0.012) {
+                        cab("La vela")
+                        fila("Cuerpo", "apertura al cierre"); fila("Verde", "cerró más alto"); fila("Roja", "cerró más bajo"); fila("Mechas", "lo más alto y bajo")
+                        cab("Cómo suena").padding(.top, h * 0.03)
+                        fila("Altura", "más arriba, más aguda"); fila("Color", "verde mayor, roja menor"); fila("Mechas", "la nota se desliza")
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: h * 0.012) {
+                        cab("La luz")
+                        p("Tocá el reloj: 3 minutos y 7 tiradas. Tres toques: cada ficha vale ×1, ×3 o ×5.")
+                        cab("El hielo").padding(.top, h * 0.03)
+                        HStack(spacing: h * 0.04) {
                             ForEach(1...5, id: \.self) { k in
                                 Button("\(k)") { hielo = k; Sonido.shared.hielo(k) }
-                                    .font(.system(size: 15, weight: .bold)).frame(width: 40, height: 40)
-                                    .foregroundStyle(hielo == k ? Color.black : oro)
-                                    .background(Circle().fill(hielo == k ? oro : .clear))
-                                    .overlay(Circle().stroke(oro.opacity(0.6), lineWidth: 1))
+                                    .font(.custom("BodoniSvtyTwoITCTT-Book", size: h * 0.07))
+                                    .underline(hielo == k).fontWeight(hielo == k ? .bold : .regular)
+                                    .foregroundStyle(hielo == k ? oroClaro : oro.opacity(0.7))
                             }
-                        }.frame(maxWidth: .infinity).padding(.top, 8)
-                    }
-                    .padding(.horizontal, 26).padding(.vertical, 30)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(width: min(300, UIScreen.main.bounds.width * 0.88))
-                .frame(maxHeight: UIScreen.main.bounds.height * 0.7)
-                .fixedSize(horizontal: false, vertical: true)
-                .background(RadialGradient(colors: [Color(red: 0.13, green: 0.11, blue: 0.08), Color(red: 0.05, green: 0.043, blue: 0.035)], center: .top, startRadius: 0, endRadius: 400))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(oro.opacity(0.25), lineWidth: 1))
-                .padding(5).overlay(RoundedRectangle(cornerRadius: 9).stroke(oro, lineWidth: 1.5))
-                .shadow(color: .black.opacity(0.7), radius: 30, y: 30)
-                Button("Entendido") { mesa.ayuda = false }
-                    .font(.system(size: 15, weight: .bold)).foregroundStyle(Color(white: 0.08))
-                    .padding(.horizontal, 28).frame(minHeight: 46).background(Capsule().fill(.white))
+                .padding(.horizontal, r.width * 0.06).padding(.vertical, r.height * 0.1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Button("Entendido") { salir() }
+                    .font(.custom("BodoniSvtyTwoITCTT-BookIta", size: h * 0.06)).underline().foregroundStyle(oro)
+                    .padding(.trailing, r.width * 0.06).padding(.bottom, r.height * 0.09)
             }
+            .foregroundStyle(oro)
+            .shadow(color: .black.opacity(0.8), radius: 0.5, y: 1)
+            .frame(width: r.width, height: r.height)
+            .position(x: r.midX, y: r.midY)
         }
-        .transition(.opacity)
+        .opacity(ve ? 1 : 0)
+        .onAppear { withAnimation(.easeOut(duration: 0.6)) { ve = true } }
     }
-    var raya: some View { Rectangle().fill(oro.opacity(0.35)).frame(height: 1).padding(.vertical, 12) }
-    func cab(_ t: String) -> some View { Text(t).font(.system(size: 11, weight: .semibold)).tracking(2).foregroundStyle(oro.opacity(0.75)).frame(maxWidth: .infinity).padding(.top, 4) }
-    func p(_ t: String) -> some View { Text(t).font(.custom("Georgia", size: 15)).foregroundStyle(texto).fixedSize(horizontal: false, vertical: true) }
+    func salir() {
+        withAnimation(.easeOut(duration: 0.4)) { ve = false }
+        Task { try? await Task.sleep(for: .milliseconds(420)); mesa.ayuda = false }
+    }
+    func cab(_ t: String) -> some View { Text(t).font(.custom("BodoniSvtyTwoITCTT-BookIta", size: h0 * 0.05)).foregroundStyle(oroClaro) }
+    func p(_ t: String) -> some View { Text(t).font(.custom("BodoniSvtyTwoITCTT-Book", size: h0 * 0.05)).fixedSize(horizontal: false, vertical: true) }
     func fila(_ a: String, _ b: String) -> some View {
-        HStack(alignment: .firstTextBaseline) { Text(a).foregroundStyle(oro); Spacer(); Text(b).multilineTextAlignment(.trailing) }
-            .font(.custom("Georgia", size: 15)).foregroundStyle(texto).padding(.vertical, 1)
+        HStack(spacing: 0) { Text(a).frame(width: h0 * 0.3, alignment: .leading); Text(b).lineLimit(1).minimumScaleFactor(0.7) }
+            .font(.custom("BodoniSvtyTwoITCTT-Book", size: h0 * 0.05))
     }
+    var h0: CGFloat { mesa.rectGrafico.height }
 }

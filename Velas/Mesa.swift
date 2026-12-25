@@ -101,7 +101,7 @@ final class Mesa: NSObject, ObservableObject {
         }
         Task { try? await Task.sleep(for: .milliseconds(500)); await nueva() }
         if Arg.tiene("-prueba") { Task { await pruebaSola() } }
-        if Arg.tiene("-ayuda") { Task { try? await Task.sleep(for: .seconds(3)); ayuda = true } }
+        if Arg.tiene("-ayuda") { Task { try? await Task.sleep(for: .seconds(3)); medirGrafico(); ayuda = true } }
     }
 
     // ---------- cámara: la de Blender (36 arriba), encuadra con el lente; entra el marco entero ----------
@@ -428,7 +428,7 @@ final class Mesa: NSObject, ObservableObject {
         if tiempoAbierto && n != "reloj" { cerrarTiempo(); return }
         switch n {
         case "reloj": tocaReloj()
-        case "vaso": S.hielo(UserDefaults.standard.integer(forKey: "velaHielo")); hapL.impactOccurred(); ayuda = true
+        case "vaso": S.hielo(UserDefaults.standard.integer(forKey: "velaHielo")); hapL.impactOccurred(); medirGrafico(); ayuda = true
         case "carta": if fase == .apuesta { S.suave() }
         case "tapa": if fase == .apuesta && apuesta > 0 { Task { await girar() } } else { sacudir(tapa) }
         case let s where s.hasPrefix("pila-"): if let v = Int(s.dropFirst(5)) { elegir(v) }
