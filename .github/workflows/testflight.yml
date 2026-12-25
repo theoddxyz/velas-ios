@@ -22,7 +22,7 @@ jobs:
         run: |
           set -e
           sudo xcode-select -s $(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
-          brew install xcodegen
+          curl -sL -o xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q xg.zip && export PATH=$PWD/xcodegen/bin:$PATH && xcodegen version
           pip3 install --quiet --break-system-packages codemagic-cli-tools || pip3 install --quiet codemagic-cli-tools
           N=$((GITHUB_RUN_NUMBER + 1)); mkdir -p build
           sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"$N\"/; /CODE_SIGNING_ALLOWED/d" project.yml
