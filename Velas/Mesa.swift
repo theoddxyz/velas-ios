@@ -852,7 +852,5 @@ final class Mesa: NSObject, ObservableObject {
         try? await Task.sleep(for: .seconds(4))   // foto: fichas apostadas
         await girar()
         try? await Task.sleep(for: .seconds(1))
-        try? await Task.sleep(for: .seconds(8))
-        sinFichas()                                 // foto: la tabla
     }
 }
