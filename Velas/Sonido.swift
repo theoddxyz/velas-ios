@@ -249,10 +249,11 @@ final class Sonido {
     }
     /// web: fichaSuena — cada ficha del pago al caer
     func fichaPago(_ v: Int, _ n: Int) {
-        let tono = [5: 1.28, 25: 1.06, 100: 0.86, 500: 0.74][v] ?? 1
+        let tonos: [Int: Double] = [5: 1.28, 25: 1.06, 100: 0.86, 500: 0.74]
+        let kt: Double = tonos[v] ?? 1
         tocar(1) { m in
-            _ = toma("lay", m, 0, Float(0.95 / sqrt(1 + Double(n) / 5) * Sonido.rr(0.8, 1.1)), tono * Sonido.rr(0.96, 1.04))
-            if v >= 100 { self.tono(m, 0, v >= 500 ? 2350 : 1500, v >= 500 ? 0.7 : 0.25, v >= 500 ? 0.16 : 0.06) }
+            _ = toma("lay", m, 0, Float(0.95 / sqrt(1 + Double(n) / 5) * Sonido.rr(0.8, 1.1)), kt * Sonido.rr(0.96, 1.04))
+            if v >= 100 { tono(m, 0, v >= 500 ? 2350 : 1500, v >= 500 ? 0.7 : 0.25, v >= 500 ? 0.16 : 0.06) }
         }
     }
     func remate(_ tot: Int) {
