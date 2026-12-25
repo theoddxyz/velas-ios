@@ -38,7 +38,7 @@ jobs:
           sleep 6;  xcrun simctl io $UDID screenshot fotos/6-ayuda.png
           for f in fotos/*.png; do sips -r 270 "$f" >/dev/null; done
           cp ~/Library/Logs/DiagnosticReports/Velas* fotos/ 2>/dev/null || true
-          xcrun simctl spawn $UDID log show --last 3m --predicate 'process == "Velas"' --style compact | tail -60 > fotos/log.txt || true
+          xcrun simctl spawn $UDID log show --last 3m --predicate 'process == "Velas"' --style compact | grep -v "^Timestamp" | grep -iE "Velas:|error" | tail -60 > fotos/log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fotos, path: fotos }
