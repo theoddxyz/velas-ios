@@ -54,7 +54,7 @@ final class Mesa: NSObject, ObservableObject {
     @Published var fichas: Int = UserDefaults.standard.object(forKey: "velaFichas") as? Int ?? 1000
     @Published var cartel: String?
     @Published var tabla = false
-    @Published var ayuda = false
+    @Published var ayuda = false { didSet { if !tabla { grupo.isEnabled = !ayuda; tapa.isEnabled = !ayuda } } }
     @Published var rectGrafico = CGRect.zero
     @Published var pico: Int = UserDefaults.standard.object(forKey: "velaPico") as? Int ?? 1000
     var fichasIni: Int?
