@@ -21,7 +21,7 @@ jobs:
       - name: Firmar y subir
         run: |
           set -e
-          sudo xcode-select -s $(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
+          ls -d /Applications/Xcode*.app; sudo xcode-select -s $(ls -d /Applications/Xcode_2[6-9]*.app | grep -v beta | sort -V | tail -1)
           curl -sL -o xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q xg.zip && export PATH=$PWD/xcodegen/bin:$PATH && xcodegen version
           pip3 install --quiet --break-system-packages codemagic-cli-tools || pip3 install --quiet codemagic-cli-tools
           N=$((GITHUB_RUN_NUMBER + 1)); mkdir -p build
