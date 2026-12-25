@@ -53,7 +53,8 @@ final class Mesa: NSObject, ObservableObject {
     // ---------- estado del juego (web: let fichas, fin, valor, fase, lado, apuesta, ses) ----------
     @Published var fichas: Int = UserDefaults.standard.object(forKey: "velaFichas") as? Int ?? 1000
     @Published var cartel: String?
-    @Published var tabla = false, ayuda = false
+    @Published var tabla = false
+    @Published var ayuda = false
     @Published var rectGrafico = CGRect.zero
     @Published var pico: Int = UserDefaults.standard.object(forKey: "velaPico") as? Int ?? 1000
     var fichasIni: Int?
