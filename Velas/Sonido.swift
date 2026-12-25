@@ -59,6 +59,7 @@ final class Sonido {
         motor.connect(amb, to: motor.mainMixerNode, format: fmt)
         motor.mainMixerNode.outputVolume = CommandLine.arguments.contains("-mudo") ? 0 : 1
         for (k, l) in Sonido.TOMAS { tomas[k] = l.compactMap(leer) }
+        print("Velas: tomas cargadas", tomas.values.reduce(0) { $0 + $1.count }, "de", Sonido.TOMAS.values.reduce(0) { $0 + $1.count }, "faltan:", Sonido.TOMAS.filter { (tomas[$0.key] ?? []).count < $0.value.count }.keys.sorted())
         do { try motor.start() } catch { print("Velas: sin audio", error); return }
         guard motor.isRunning, conectado(voces[0]), conectado(amb) else { motor.stop(); return }
         voces.forEach { $0.play() }

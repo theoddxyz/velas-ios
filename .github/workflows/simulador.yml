@@ -24,6 +24,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b
           APP=$(find dd -name Velas.app -path '*iphonesimulator*' | head -1)
+          mkdir -p fotos; echo "mp3 en el .app: $(find "$APP" -name '*.mp3' | wc -l)" > fotos/mp3.txt
           xcrun simctl install $UDID "$APP"
           mkdir -p fotos
           xcrun simctl launch --stdout=$PWD/fotos/salida.txt --stderr=$PWD/fotos/salida.txt $UDID com.oddenterprises.velas -semilla 7 -prueba
