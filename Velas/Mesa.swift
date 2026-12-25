@@ -428,7 +428,7 @@ final class Mesa: NSObject, ObservableObject {
         if tiempoAbierto && n != "reloj" { cerrarTiempo(); return }
         switch n {
         case "reloj": tocaReloj()
-        case "vaso": S.hielo(UserDefaults.standard.integer(forKey: "velaHielo")); hapL.impactOccurred(); medirGrafico(); ayuda = true
+        case "vaso": S.hielo(1); hapL.impactOccurred(); medirGrafico(); ayuda = true
         case "carta": if fase == .apuesta { S.suave() }
         case "tapa": if fase == .apuesta && apuesta > 0 { Task { await girar() } } else { sacudir(tapa) }
         case let s where s.hasPrefix("pila-"): if let v = Int(s.dropFirst(5)) { elegir(v) }

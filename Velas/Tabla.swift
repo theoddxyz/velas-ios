@@ -111,7 +111,6 @@ struct TablaVista: View {
 /// La ayuda (web: ayuda()), pintada sobre el paño del gráfico igual que la tabla: Bodoni dorado, sin recuadro.
 struct AyudaVista: View {
     @ObservedObject var mesa: Mesa
-    @AppStorage("velaHielo") var hielo = 0
     @State var ve = false
     let oro = Color(red: 0.886, green: 0.718, blue: 0.392), oroClaro = Color(red: 0.925, green: 0.769, blue: 0.431)
 
@@ -135,15 +134,6 @@ struct AyudaVista: View {
                     VStack(alignment: .leading, spacing: h * 0.012) {
                         cab("La luz")
                         p("Tocá el reloj: 3 minutos y 7 tiradas. Tres toques: cada ficha vale ×1, ×3 o ×5.")
-                        cab("El hielo").padding(.top, h * 0.03)
-                        HStack(spacing: h * 0.04) {
-                            ForEach(1...5, id: \.self) { k in
-                                Button("\(k)") { hielo = k; Sonido.shared.hielo(k) }
-                                    .font(.custom("BodoniSvtyTwoITCTT-Book", size: h * 0.07))
-                                    .underline(hielo == k).fontWeight(hielo == k ? .bold : .regular)
-                                    .foregroundStyle(hielo == k ? oroClaro : oro.opacity(0.7))
-                            }
-                        }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, r.width * 0.06).padding(.vertical, r.height * 0.1)
