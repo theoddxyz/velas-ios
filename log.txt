@@ -1,0 +1,12 @@
+2026-12-26 03:11:43.493 Df Velas[4934:4dad] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-26 03:11:43.699 Df Velas[4934:4d8b] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-26 03:11:44.234 E  Velas[4934:4db1] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-26 03:11:44.721 E  Velas[4934:4db1] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-26 03:11:49.820 Df Velas[4934:4d8b] [com.apple.avfaudio:avae]      AVAudioIONodeImpl.mm:235   Engine@0x600003711200: associating with audio session (0x0), error -10879
+2026-12-26 03:11:49.862 Df Velas[4934:4dab] [com.apple.coreaudio:AudioConverter]        ACv2Workarounds.mm:51    com.oddenterprises.velas: fix84702776_86723525_86479548_89800354_SinglePacketDesc: false
+2026-12-26 03:11:50.196 Df Velas[4934:4d8b] (Foundation) Velas: tomas cargadas 55 de 55, faltan:
+2026-12-26 03:13:09.850 Df Velas[7590:6967] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-26 03:13:10.104 Df Velas[7590:6906] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-26 03:13:12.203 Df Velas[7590:6906] [com.apple.avfaudio:avae]      AVAudioIONodeImpl.mm:235   Engine@0x6000037158c0: associating with audio session (0x0), error -10879
+2026-12-26 03:13:12.223 Df Velas[7590:696b] [com.apple.coreaudio:AudioConverter]        ACv2Workarounds.mm:51    com.oddenterprises.velas: fix84702776_86723525_86479548_89800354_SinglePacketDesc: false
+2026-12-26 03:13:12.510 Df Velas[7590:6906] (Foundation) Velas: tomas cargadas 55 de 55, faltan:
