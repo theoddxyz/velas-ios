@@ -259,7 +259,7 @@ final class Mesa: NSObject, ObservableObject {
             m.color = .init(tint: .white, texture: .init(t))
             m.blending = .transparent(opacity: .init(floatLiteral: 1))
             let s = ModelEntity(mesh: .generatePlane(width: 3.4, depth: 3.4), materials: [m])
-            s.position.y = 0.003
+            s.position.y = 0.02
             reloj.addChild(s)
         }
         caraReloj.model = ModelComponent(mesh: .generatePlane(width: L.RR * 2, depth: L.RR * 2), materials: [UnlitMaterial()])
